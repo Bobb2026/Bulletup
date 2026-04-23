@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BulletUp — Resume Bullet Rewriter</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --ink: #0f0e0c; --paper: #f5f0e8; --cream: #ede8dc;
+    --gold: #c8962e; --red: #c0392b; --muted: #7a7468;
+    --card: #ffffff; --border: #d8d0c0; --green: #27ae60;
+    --entry: #2980b9; --mid: #c8962e; --senior: #8e44ad;
+  }
+  body { font-family: 'DM Sans', sans-serif; background: var(--paper); color: var(--ink); min-height: 100vh; overflow-x: hidden; }
+  body::before { content: ''; position: fixed; inset: 0; background-image: radial-gradient(ellipse at 20% 20%, rgba(200,150,46,0.07) 0%, transparent 60%), radial-gradient(ellipse at 80% 80%, rgba(192,57,43,0.05) 0%, transparent 60%); pointer-events: none; z-index: 0; }
+  .wrap { position: relative; z-index: 1; max-width: 780px; margin: 0 auto; padding: 0 24px 80px; }
+  header { padding: 48px 0 40px; border-bottom: 2px solid var(--ink); margin-bottom: 52px; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .logo { font-family: 'Playfair Display', serif; font-size: clamp(2.2rem, 6vw, 3.2rem); font-weight: 900; line-height: 1; letter-spacing: -1px; }
+  .logo span { color: var(--gold); }
+  .tagline { font-size: 0.82rem; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); padding-bottom: 6px; }
+  .card { background: var(--card); border: 2px solid var(--ink); border-radius: 4px; padding: clamp(24px, 5vw, 48px); box-shadow: 6px 6px 0px var(--ink); margin-bottom: 32px; }
+  .card-label { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); margin-bottom: 12px; }
+  .card h2 { font-family: 'Playfair Display', serif; font-size: clamp(1.3rem, 3vw, 1.7rem); font-weight: 700; margin-bottom: 8px; line-height: 1.3; }
+  .card p.sub { font-size: 0.9rem; color: var(--muted); margin-bottom: 28px; line-height: 1.6; }
+  .level-label { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+  .level-selector { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
+  .level-btn { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 10px; background: var(--cream); border: 2px solid var(--border); border-radius: 4px; cursor: pointer; transition: all 0.2s; font-family: 'DM Sans', sans-serif; text-align: center; }
+  .level-btn:hover { border-color: var(--ink); transform: translateY(-2px); }
+  .level-btn.active-entry { border-color: var(--entry); background: #eaf4fb; box-shadow: 3px 3px 0 var(--entry); }
+  .level-btn.active-mid { border-color: var(--mid); background: #fdf6ec; box-shadow: 3px 3px 0 var(--mid); }
+  .level-btn.active-senior { border-color: var(--senior); background: #f5eefb; box-shadow: 3px 3px 0 var(--senior); }
+  .level-icon { font-size: 1.4rem; line-height: 1; }
+  .level-name { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink); }
+  .level-desc { font-size: 0.72rem; color: var(--muted); line-height: 1.4; }
+  .level-callout { background: var(--cream); border-left: 3px solid var(--gold); padding: 12px 16px; border-radius: 0 4px 4px 0; margin-bottom: 28px; font-size: 0.85rem; color: #4a4540; line-height: 1.55; }
+  textarea { width: 100%; min-height: 130px; padding: 16px 18px; font-family: 'DM Sans', sans-serif; font-size: 0.95rem; line-height: 1.6; color: var(--ink); background: var(--cream); border: 2px solid var(--border); border-radius: 4px; resize: vertical; outline: none; transition: border-color 0.2s; }
+  textarea:focus { border-color: var(--ink); }
+  textarea::placeholder { color: #b0a898; font-style: italic; }
+  .btn { display: flex; align-items: center; gap: 10px; margin-top: 20px; padding: 16px 32px; background: var(--ink); color: var(--paper); font-family: 'DM Sans', sans-serif; font-size: 0.9rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; border: 2px solid var(--ink); border-radius: 4px; cursor: pointer; transition: background 0.2s, color 0.2s, transform 0.1s; width: fit-content; }
+  .btn:hover { background: var(--gold); border-color: var(--gold); color: #fff; transform: translateY(-1px); }
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+  .spinner { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.3); border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; display: none; }
+  #results { display: none; }
+  .results-header { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+  .results-header h3 { font-family: 'Playfair Display', serif; font-size: 1.3rem; font-weight: 700; }
+  .badge { background: var(--gold); color: #fff; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; padding: 4px 10px; border-radius: 2px; }
+  .results-level-tag { font-size: 0.78rem; font-weight: 600; color: var(--muted); margin-bottom: 20px; }
+  .results-level-tag span { font-weight: 700; color: var(--ink); }
+  .result-item { background: var(--cream); border: 2px solid var(--border); border-radius: 4px; padding: 20px 22px; margin-bottom: 14px; position: relative; transition: border-color 0.2s, box-shadow 0.2s; }
+  .result-item:hover { border-color: var(--gold); box-shadow: 3px 3px 0 var(--gold); }
+  .result-num { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); margin-bottom: 8px; }
+  .result-text { font-size: 0.97rem; line-height: 1.65; color: var(--ink); padding-right: 56px; }
+  .copy-btn { position: absolute; top: 16px; right: 16px; background: none; border: 1.5px solid var(--border); border-radius: 3px; padding: 5px 9px; font-size: 0.75rem; font-weight: 600; color: var(--muted); cursor: pointer; transition: all 0.2s; font-family: 'DM Sans', sans-serif; }
+  .copy-btn:hover { border-color: var(--ink); color: var(--ink); }
+  .copy-btn.copied { border-color: var(--green); color: var(--green); }
+  .try-again-btn { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 12px 24px; background: none; color: var(--ink); font-family: 'DM Sans', sans-serif; font-size: 0.85rem; font-weight: 600; border: 2px solid var(--border); border-radius: 4px; cursor: pointer; transition: all 0.2s; width: fit-content; }
+  .try-again-btn:hover { border-color: var(--ink); transform: translateY(-1px); }
+  .error-box { background: #fdf0ef; border: 2px solid var(--red); border-radius: 4px; padding: 16px 20px; font-size: 0.9rem; color: var(--red); margin-top: 20px; display: none; line-height: 1.5; }
+  .tips { border: 2px solid var(--border); border-radius: 4px; padding: 28px 32px; background: var(--cream); margin-bottom: 32px; }
+  .tips-label { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin-bottom: 14px; }
+  .tips h3 { font-family: 'Playfair Display', serif; font-size: 1.1rem; margin-bottom: 16px; }
+  .tips ul { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+  .tips li { font-size: 0.875rem; color: #4a4540; line-height: 1.55; padding-left: 20px; position: relative; }
+  .tips li::before { content: '→'; position: absolute; left: 0; color: var(--gold); font-weight: 700; }
+  footer { text-align: center; padding-top: 16px; font-size: 0.78rem; color: var(--muted); letter-spacing: 0.04em; }
+  @keyframes fadeDown { from { opacity: 0; transform: translateY(-16px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes fadeUp   { from { opacity: 0; transform: translateY(16px);  } to { opacity: 1; transform: translateY(0); } }
+  @keyframes spin     { to { transform: rotate(360deg); } }
+  @media (max-width: 520px) { .level-selector { grid-template-columns: 1fr; } .btn, .try-again-btn { width: 100%; justify-content: center; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">Bullet<span>Up</span></div>
+    <div class="tagline">AI-Powered Resume Rewriter</div>
+  </header>
+
+  <div class="card">
+    <div class="card-label">Step 1 — Choose Your Level</div>
+    <h2>Turn weak bullets into interview-winning lines</h2>
+    <p class="sub">Select your experience level, paste your bullet, and get 3 perfectly tuned rewrites instantly. Completely free.</p>
+
+    <div class="level-label">What level are you applying for?</div>
+    <div class="level-selector">
+      <button class="level-btn active-entry" data-level="entry" onclick="selectLevel(this, 'entry')">
+        <span class="level-icon">🟢</span>
+        <span class="level-name">Entry Level</span>
+        <span class="level-desc">New to the field or first real job</span>
+      </button>
+      <button class="level-btn" data-level="mid" onclick="selectLevel(this, 'mid')">
+        <span class="level-icon">🟡</span>
+        <span class="level-name">Mid Level</span>
+        <span class="level-desc">Some experience, growing skills</span>
+      </button>
+      <button class="level-btn" data-level="senior" onclick="selectLevel(this, 'senior')">
+        <span class="level-icon">🔴</span>
+        <span class="level-name">Senior Level</span>
+        <span class="level-desc">Leader, expert, or specialist</span>
+      </button>
+    </div>
+    <div class="level-callout" id="levelCallout">
+      ✏️ <strong>Entry Level tone:</strong> Clear, honest, and straightforward. Shows initiative without overselling. Perfect for your first roles.
+    </div>
+
+    <div class="card-label">Step 2 — Paste Your Bullet</div>
+    <textarea id="inputBullet" placeholder='e.g. "Helped with social media and made posts for the company"'></textarea>
+
+    <button class="btn" id="rewriteBtn" onclick="rewrite()">
+      <span class="btn-icon">✦</span>
+      <span id="btnText">Rewrite My Bullet</span>
+      <div class="spinner" id="spinner"></div>
+    </button>
+    <div class="error-box" id="errorBox"></div>
+  </div>
+
+  <div id="results">
+    <div class="card">
+      <div class="results-header">
+        <h3>Your Rewritten Bullets</h3>
+        <div class="badge">3 Options</div>
+      </div>
+      <div class="results-level-tag">Rewritten for: <span id="resultLevelTag">Entry Level</span></div>
+      <div id="resultsList"></div>
+      <button class="try-again-btn" onclick="tryAgain()">↩ Rewrite Again</button>
+    </div>
+  </div>
+
+  <div class="tips">
+    <div class="tips-label">Pro Tips</div>
+    <h3>What makes a great resume bullet?</h3>
+    <ul>
+      <li>Start with a strong action verb: <em>Led, Built, Increased, Reduced, Launched</em></li>
+      <li>Add numbers whenever possible — percentages, dollar amounts, team sizes</li>
+      <li>Show impact, not just tasks — what changed because of your work?</li>
+      <li>Keep it to one line, under 20 words ideally</li>
+      <li>Match the tone to the level you're applying for — don't oversell or undersell</li>
+    </ul>
+  </div>
+
+  <footer>BulletUp &mdash; Free resume tool &mdash; Powered by AI</footer>
+</div>
+
+<script>
+  // !! IMPORTANT: Replace this with your actual Vercel URL after deploying !!
+  const BACKEND_URL = "https://YOUR-PROJECT-NAME.vercel.app/api/rewrite";
+
+  const levels = {
+    entry: {
+      label: 'Entry Level',
+      callout: '✏️ <strong>Entry Level tone:</strong> Clear, honest, and straightforward. Shows initiative without overselling. Perfect for your first roles.'
+    },
+    mid: {
+      label: 'Mid Level',
+      callout: '📈 <strong>Mid Level tone:</strong> Results-focused and confident. Shows real impact and ownership without overstating leadership.'
+    },
+    senior: {
+      label: 'Senior Level',
+      callout: '🏆 <strong>Senior Level tone:</strong> Strategic and leadership-driven. Emphasizes decisions, influence, and business outcomes.'
+    }
+  };
+
+  let currentLevel = 'entry';
+
+  function selectLevel(btn, level) {
+    document.querySelectorAll('.level-btn').forEach(b => b.classList.remove('active-entry', 'active-mid', 'active-senior'));
+    btn.classList.add(`active-${level}`);
+    currentLevel = level;
+    document.getElementById('levelCallout').innerHTML = levels[level].callout;
+  }
+
+  async function rewrite() {
+    const input = document.getElementById('inputBullet').value.trim();
+    const btn = document.getElementById('rewriteBtn');
+    const btnText = document.getElementById('btnText');
+    const spinner = document.getElementById('spinner');
+    const errorBox = document.getElementById('errorBox');
+    const results = document.getElementById('results');
+    const resultsList = document.getElementById('resultsList');
+
+    if (!input) { showError('Please paste a resume bullet point first!'); return; }
+    if (input.length < 10) { showError('Please enter a more complete bullet point.'); return; }
+
+    btn.disabled = true;
+    btnText.textContent = 'Rewriting...';
+    spinner.style.display = 'block';
+    errorBox.style.display = 'none';
+    results.style.display = 'none';
+
+    try {
+      const response = await fetch(BACKEND_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bullet: input, level: currentLevel })
+      });
+
+      if (!response.ok) throw new Error(`Error: ${response.status}`);
+
+      const parsed = await response.json();
+      if (!parsed.bullets || parsed.bullets.length < 3) throw new Error('Bad response');
+
+      document.getElementById('resultLevelTag').textContent = levels[currentLevel].label;
+      resultsList.innerHTML = '';
+
+      parsed.bullets.forEach((bullet, i) => {
+        const div = document.createElement('div');
+        div.className = 'result-item';
+
+        const num = document.createElement('div');
+        num.className = 'result-num';
+        num.textContent = `Option ${i + 1}`;
+
+        const textEl = document.createElement('div');
+        textEl.className = 'result-text';
+        textEl.textContent = bullet;
+
+        const copyBtn = document.createElement('button');
+        copyBtn.className = 'copy-btn';
+        copyBtn.textContent = 'Copy';
+        copyBtn.addEventListener('click', () => copyText(copyBtn, bullet));
+
+        div.appendChild(num);
+        div.appendChild(textEl);
+        div.appendChild(copyBtn);
+        resultsList.appendChild(div);
+      });
+
+      results.style.display = 'block';
+      results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    } catch (err) {
+      showError('Something went wrong. Please try again in a moment.');
+      console.error(err);
+    } finally {
+      btn.disabled = false;
+      btnText.textContent = 'Rewrite My Bullet';
+      spinner.style.display = 'none';
+    }
+  }
+
+  function tryAgain() {
+    document.getElementById('results').style.display = 'none';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function showError(msg) {
+    const box = document.getElementById('errorBox');
+    box.textContent = msg;
+    box.style.display = 'block';
+  }
+
+  function copyText(btn, text) {
+    navigator.clipboard.writeText(text).then(() => {
+      btn.textContent = '✓ Copied';
+      btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 2000);
+    });
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') rewrite();
+  });
+</script>
+</body>
+</html>
